@@ -28,6 +28,8 @@
     "image": "images/home/lemon.png",
     "intro": "My favorite one",
     "link": null,
+    "photo": "images/home/lemon-photo.jpg",
+    "photoAlt": "A selfie with Lemon, a smiling yellow dog",
     "size": 190,
     "mobile": true
   },
@@ -36,6 +38,8 @@
     "image": "images/home/hzm.png",
     "intro": "Cutie",
     "link": null,
+    "photo": "images/home/hzm-photo.jpg",
+    "photoAlt": "A black dog with a white chest looking up at the camera",
     "size": 190,
     "mobile": true
   },
