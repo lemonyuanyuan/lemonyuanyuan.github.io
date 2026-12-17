@@ -186,8 +186,8 @@
   transform: translateX(-50%) translateY(0);
 }
 
-/* Photo pop-up: small, with the page still showing through behind it, so it
-   reads as something you dismiss by clicking away. */
+/* Photo pop-up: the page still shows through behind it, so it reads as
+   something you dismiss by clicking away. */
 .hero-photo {
   position: fixed;
   inset: 0;
@@ -211,8 +211,8 @@
 
 .hero-photo__img {
   display: block;
-  max-width: min(420px, 78vw);
-  max-height: 56vh;
+  max-width: 80vw;
+  max-height: 72vh;
   object-fit: contain;
   border-radius: 10px;
   box-shadow: 0 12px 44px rgba(0, 0, 0, 0.28);
