@@ -388,12 +388,83 @@
     });
   };
 
-  function createFloaterElement(config) {
-    var wrapper = document.createElement(config.link ? "a" : "div");
-    wrapper.className =
-      "hero-floater" + (config.link ? " hero-floater--link" : "");
+  /* Full-screen photo viewer, opened by floaters that have a `photo`. */
+  var openPhoto = (function () {
+    var box, img, closeBtn, returnFocusTo;
 
-    if (config.link) {
+    function close() {
+      box.classList.remove("is-open");
+      document.body.style.overflow = "";
+      if (returnFocusTo) returnFocusTo.focus();
+      else closeBtn.blur();
+    }
+
+    function build() {
+      box = document.createElement("div");
+      box.className = "hero-photo";
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-modal", "true");
+      box.setAttribute("aria-label", "Photo viewer");
+
+      img = document.createElement("img");
+      img.className = "hero-photo__img";
+
+      closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "hero-photo__close";
+      closeBtn.setAttribute("aria-label", "Close");
+      closeBtn.textContent = "Close \u00d7";
+
+      box.appendChild(img);
+      box.appendChild(closeBtn);
+      document.body.appendChild(box);
+
+      closeBtn.addEventListener("click", close);
+      box.addEventListener("click", function (e) {
+        if (e.target === box) close();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (!box.classList.contains("is-open")) return;
+        if (e.key === "Escape") close();
+        else if (e.key === "Tab") e.preventDefault(); // Close is the only control
+      });
+    }
+
+    return function (src, alt, trigger) {
+      if (!box) build();
+      returnFocusTo = trigger;
+      img.src = src;
+      img.alt = alt;
+      box.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      closeBtn.focus();
+    };
+  })();
+
+  function createFloaterElement(config) {
+    var href = config.link || config.photo;
+    var wrapper = document.createElement(href ? "a" : "div");
+    wrapper.className =
+      "hero-floater" +
+      (href ? " hero-floater--link" : "") +
+      (config.photo ? " hero-floater--photo" : "");
+
+    if (config.photo) {
+      wrapper.href = config.photo;
+      wrapper.setAttribute("aria-haspopup", "dialog");
+      wrapper.addEventListener("click", function (e) {
+        // Leave "open in new tab" clicks to the browser.
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        // Only keyboard users get focus back on close: a focused floater stays
+        // paused with its tooltip showing.
+        openPhoto(
+          config.photo,
+          config.photoAlt || config.intro,
+          e.detail === 0 ? wrapper : null
+        );
+      });
+    } else if (config.link) {
       wrapper.href = config.link;
       if (config.link.indexOf("http") === 0) {
         wrapper.target = "_blank";
