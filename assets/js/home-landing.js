@@ -1,13 +1,15 @@
 (function () {
   "use strict";
 
-  var FLOATERS_URL = "assets/data/home-bubbles.json";
+  // Bump ?v= when the JSON changes, so browsers do not keep a cached copy.
+  var FLOATERS_URL = "assets/data/home-bubbles.json?v=2";
   var MOBILE_BREAKPOINT = 768;
   var SAFE_ZONE_PADDING = 12;
   var SPEED_MIN = 0.02;
   var SPEED_MAX = 0.05;
   var BURST_DURATION_MS = 900;
   var BURST_SPEED = 1.2;
+  var ESCAPE_SPEED = 1.2;
   var PORTRAIT_ORIGIN_Y_RATIO = 0.58;
 
   function prefersReducedMotion() {
@@ -128,11 +130,56 @@
     }
   };
 
-  FloatEngine.prototype.resolveAllZoneCollisions = function (item) {
+  /* Push an item that has run into the portrait or the intro text out through
+     the nearest side that really has room: inside the hero and clear of the
+     other zone. Ignoring that used to shove icons below the fold or trap them
+     between the two zones. If no side has room (narrow screens), let the item
+     drift behind the portrait, upwards when there is open space up there. */
+  FloatEngine.prototype.resolveAllZoneCollisions = function (item, bounds) {
     var zones = this.getBlockedZones();
+    var maxX = bounds.width - item.width;
+    var maxY = bounds.height - item.height;
+    var overhang = item.width * 0.2; // may hang slightly off the left/right edge
+    var blocked = false;
+    var best = null;
+
     for (var z = 0; z < zones.length; z++) {
-      this.resolveZoneCollision(item, zones[z]);
+      var zone = zones[z];
+      if (!this.intersectsZone(item, zone)) continue;
+      blocked = true;
+
+      var exits = [
+        { x: zone.left - item.width, y: item.y, dirX: -1, dirY: 0 },
+        { x: zone.right, y: item.y, dirX: 1, dirY: 0 },
+        { x: item.x, y: zone.top - item.height, dirX: 0, dirY: -1 },
+        { x: item.x, y: zone.bottom, dirX: 0, dirY: 1 },
+      ];
+
+      for (var e = 0; e < exits.length; e++) {
+        var exit = exits[e];
+        if (exit.x < -overhang || exit.x > maxX + overhang) continue;
+        if (exit.y < 0 || exit.y > maxY) continue;
+        if (!this.isPositionValid(item, exit.x, exit.y)) continue;
+
+        exit.distance = Math.abs(exit.x - item.x) + Math.abs(exit.y - item.y);
+        if (!best || exit.distance < best.distance) best = exit;
+      }
     }
+
+    if (!blocked) return;
+
+    if (!best) {
+      var openTop = Math.min.apply(null, zones.map(function (zone) { return zone.top; }));
+      if (openTop >= item.height) {
+        item.vy = -Math.max(Math.abs(item.vy), ESCAPE_SPEED);
+      }
+      return;
+    }
+
+    item.x = best.x;
+    item.y = best.y;
+    if (best.dirX) item.vx = best.dirX * Math.abs(item.vx);
+    if (best.dirY) item.vy = best.dirY * Math.abs(item.vy);
   };
 
   FloatEngine.prototype.isPositionValid = function (item, x, y) {
@@ -234,46 +281,6 @@
     );
   };
 
-  FloatEngine.prototype.resolveZoneCollision = function (item, zone) {
-    var itemRight = item.x + item.width;
-    var itemBottom = item.y + item.height;
-
-    var overlapLeft = itemRight - zone.left;
-    var overlapRight = zone.right - item.x;
-    var overlapTop = itemBottom - zone.top;
-    var overlapBottom = zone.bottom - item.y;
-
-    if (
-      overlapLeft <= 0 ||
-      overlapRight <= 0 ||
-      overlapTop <= 0 ||
-      overlapBottom <= 0
-    ) {
-      return;
-    }
-
-    var minOverlap = Math.min(
-      overlapLeft,
-      overlapRight,
-      overlapTop,
-      overlapBottom
-    );
-
-    if (minOverlap === overlapLeft) {
-      item.x = zone.left - item.width;
-      item.vx = -Math.abs(item.vx);
-    } else if (minOverlap === overlapRight) {
-      item.x = zone.right;
-      item.vx = Math.abs(item.vx);
-    } else if (minOverlap === overlapTop) {
-      item.y = zone.top - item.height;
-      item.vy = -Math.abs(item.vy);
-    } else {
-      item.y = zone.bottom;
-      item.vy = Math.abs(item.vy);
-    }
-  };
-
   FloatEngine.prototype.setupBurst = function () {
     var origin = this.getPortraitOrigin();
     var count = this.items.length;
@@ -335,7 +342,7 @@
       item.y += item.vy;
 
       this.resolveEdgeCollision(item, bounds);
-      this.resolveAllZoneCollisions(item);
+      this.resolveAllZoneCollisions(item, bounds);
 
       this.renderItem(item);
     }
