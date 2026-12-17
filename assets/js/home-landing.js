@@ -9,7 +9,6 @@
   var SPEED_MAX = 0.05;
   var BURST_DURATION_MS = 900;
   var BURST_SPEED = 1.2;
-  var ESCAPE_SPEED = 1.2;
   var PORTRAIT_ORIGIN_Y_RATIO = 0.58;
 
   function prefersReducedMotion() {
@@ -130,56 +129,11 @@
     }
   };
 
-  /* Push an item that has run into the portrait or the intro text out through
-     the nearest side that really has room: inside the hero and clear of the
-     other zone. Ignoring that used to shove icons below the fold or trap them
-     between the two zones. If no side has room (narrow screens), let the item
-     drift behind the portrait, upwards when there is open space up there. */
-  FloatEngine.prototype.resolveAllZoneCollisions = function (item, bounds) {
+  FloatEngine.prototype.resolveAllZoneCollisions = function (item) {
     var zones = this.getBlockedZones();
-    var maxX = bounds.width - item.width;
-    var maxY = bounds.height - item.height;
-    var overhang = item.width * 0.2; // may hang slightly off the left/right edge
-    var blocked = false;
-    var best = null;
-
     for (var z = 0; z < zones.length; z++) {
-      var zone = zones[z];
-      if (!this.intersectsZone(item, zone)) continue;
-      blocked = true;
-
-      var exits = [
-        { x: zone.left - item.width, y: item.y, dirX: -1, dirY: 0 },
-        { x: zone.right, y: item.y, dirX: 1, dirY: 0 },
-        { x: item.x, y: zone.top - item.height, dirX: 0, dirY: -1 },
-        { x: item.x, y: zone.bottom, dirX: 0, dirY: 1 },
-      ];
-
-      for (var e = 0; e < exits.length; e++) {
-        var exit = exits[e];
-        if (exit.x < -overhang || exit.x > maxX + overhang) continue;
-        if (exit.y < 0 || exit.y > maxY) continue;
-        if (!this.isPositionValid(item, exit.x, exit.y)) continue;
-
-        exit.distance = Math.abs(exit.x - item.x) + Math.abs(exit.y - item.y);
-        if (!best || exit.distance < best.distance) best = exit;
-      }
+      this.resolveZoneCollision(item, zones[z]);
     }
-
-    if (!blocked) return;
-
-    if (!best) {
-      var openTop = Math.min.apply(null, zones.map(function (zone) { return zone.top; }));
-      if (openTop >= item.height) {
-        item.vy = -Math.max(Math.abs(item.vy), ESCAPE_SPEED);
-      }
-      return;
-    }
-
-    item.x = best.x;
-    item.y = best.y;
-    if (best.dirX) item.vx = best.dirX * Math.abs(item.vx);
-    if (best.dirY) item.vy = best.dirY * Math.abs(item.vy);
   };
 
   FloatEngine.prototype.isPositionValid = function (item, x, y) {
@@ -281,6 +235,46 @@
     );
   };
 
+  FloatEngine.prototype.resolveZoneCollision = function (item, zone) {
+    var itemRight = item.x + item.width;
+    var itemBottom = item.y + item.height;
+
+    var overlapLeft = itemRight - zone.left;
+    var overlapRight = zone.right - item.x;
+    var overlapTop = itemBottom - zone.top;
+    var overlapBottom = zone.bottom - item.y;
+
+    if (
+      overlapLeft <= 0 ||
+      overlapRight <= 0 ||
+      overlapTop <= 0 ||
+      overlapBottom <= 0
+    ) {
+      return;
+    }
+
+    var minOverlap = Math.min(
+      overlapLeft,
+      overlapRight,
+      overlapTop,
+      overlapBottom
+    );
+
+    if (minOverlap === overlapLeft) {
+      item.x = zone.left - item.width;
+      item.vx = -Math.abs(item.vx);
+    } else if (minOverlap === overlapRight) {
+      item.x = zone.right;
+      item.vx = Math.abs(item.vx);
+    } else if (minOverlap === overlapTop) {
+      item.y = zone.top - item.height;
+      item.vy = -Math.abs(item.vy);
+    } else {
+      item.y = zone.bottom;
+      item.vy = Math.abs(item.vy);
+    }
+  };
+
   FloatEngine.prototype.setupBurst = function () {
     var origin = this.getPortraitOrigin();
     var count = this.items.length;
@@ -342,7 +336,7 @@
       item.y += item.vy;
 
       this.resolveEdgeCollision(item, bounds);
-      this.resolveAllZoneCollisions(item, bounds);
+      this.resolveAllZoneCollisions(item);
 
       this.renderItem(item);
     }
@@ -395,45 +389,37 @@
     });
   };
 
-  /* Full-screen photo viewer, opened by floaters that have a `photo`. */
+  /* Photo pop-up, opened by floaters that have a `photo`. A click anywhere (or
+     Escape) closes it. */
   var openPhoto = (function () {
-    var box, img, closeBtn, returnFocusTo;
+    var box, img, returnFocusTo;
 
     function close() {
       box.classList.remove("is-open");
       document.body.style.overflow = "";
       if (returnFocusTo) returnFocusTo.focus();
-      else closeBtn.blur();
+      else box.blur();
     }
 
     function build() {
       box = document.createElement("div");
       box.className = "hero-photo";
+      box.tabIndex = -1;
       box.setAttribute("role", "dialog");
       box.setAttribute("aria-modal", "true");
-      box.setAttribute("aria-label", "Photo viewer");
+      box.setAttribute("aria-label", "Photo. Click anywhere or press Escape to close.");
 
       img = document.createElement("img");
       img.className = "hero-photo__img";
 
-      closeBtn = document.createElement("button");
-      closeBtn.type = "button";
-      closeBtn.className = "hero-photo__close";
-      closeBtn.setAttribute("aria-label", "Close");
-      closeBtn.textContent = "Close \u00d7";
-
       box.appendChild(img);
-      box.appendChild(closeBtn);
       document.body.appendChild(box);
 
-      closeBtn.addEventListener("click", close);
-      box.addEventListener("click", function (e) {
-        if (e.target === box) close();
-      });
+      box.addEventListener("click", close);
       document.addEventListener("keydown", function (e) {
         if (!box.classList.contains("is-open")) return;
         if (e.key === "Escape") close();
-        else if (e.key === "Tab") e.preventDefault(); // Close is the only control
+        else if (e.key === "Tab") e.preventDefault(); // nothing else to focus
       });
     }
 
@@ -444,7 +430,7 @@
       img.alt = alt;
       box.classList.add("is-open");
       document.body.style.overflow = "hidden";
-      closeBtn.focus();
+      box.focus();
     };
   })();
 
