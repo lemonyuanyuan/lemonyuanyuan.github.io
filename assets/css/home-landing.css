@@ -186,7 +186,8 @@
   transform: translateX(-50%) translateY(0);
 }
 
-/* Photo viewer */
+/* Photo pop-up: small, with the page still showing through behind it, so it
+   reads as something you dismiss by clicking away. */
 .hero-photo {
   position: fixed;
   inset: 0;
@@ -194,7 +195,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 249, 232, 0.97);
+  cursor: pointer;
+  outline: none;
+  background: rgba(255, 249, 232, 0.6);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.25s ease, visibility 0s linear 0.25s;
@@ -208,29 +211,11 @@
 
 .hero-photo__img {
   display: block;
-  max-width: 90vw;
-  max-height: 84vh;
+  max-width: min(420px, 78vw);
+  max-height: 56vh;
   object-fit: contain;
-  border-radius: 6px;
-  box-shadow: 0 10px 50px rgba(0, 0, 0, 0.18);
-}
-
-.hero-photo__close {
-  position: absolute;
-  top: 1rem;
-  right: 1.25rem;
-  height: auto;
-  padding: 0.75rem 1rem;
-  font-size: 1rem;
-  line-height: 1;
-  text-transform: none;
-  background: transparent;
-  box-shadow: none;
-  color: #6b6358 !important;
-}
-
-.hero-photo__close:hover {
-  color: #2a2f33 !important;
+  border-radius: 10px;
+  box-shadow: 0 12px 44px rgba(0, 0, 0, 0.28);
 }
 
 @media screen and (max-width: 768px) {
