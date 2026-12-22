@@ -9,7 +9,7 @@ redirect_from:
 ---
 
 {% comment %}
-Selected Projects / Ongoing Projects 的内容在 _data/selected_projects.yml、ongoing_projects.yml。
+Selected Projects 的内容在 _data/selected_projects.yml。
 手写条目（不用 YAML 时）：删掉对应标题下的 paper-rows 引用行，粘贴 CARD-TEMPLATE.html 里的 HTML。
 {% endcomment %}
 
@@ -41,11 +41,6 @@ I’m interested in algorithmic robotics, particularly motion planning for multi
 # Selected Projects
 
 {% include paper-rows.html items=site.data.selected_projects %}
-
-<span class='anchor' id='-ongoing-projects'></span>
-# Ongoing Projects
-
-{% include paper-rows.html items=site.data.ongoing_projects %}
 
 <span class='anchor' id='-miscellaneous'></span>
 # Miscellaneous

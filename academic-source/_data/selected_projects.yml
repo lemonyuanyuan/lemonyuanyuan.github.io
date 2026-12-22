@@ -3,7 +3,6 @@
 # One row per paper, shown in the order written here (newest first).
 # Rows follow Jon Barron's template: media on the left, text on the right,
 # and `highlight: true` rows on a pale yellow background.
-# ongoing_projects.yml uses the same fields.
 #
 # Fields (only `title` is required):
 #   title        paper title
@@ -25,6 +24,22 @@
 #                video only        -> autoplays on a loop
 #                image + video     -> shows the image, plays the video on hover
 #   highlight    true -> pale yellow background (used for first-author papers)
+
+- title: "Learning to Look Ahead: Multi-Step Imitation Learning for Lifelong MAPF with Rotational Large Agents"
+  authors: "**Xinyuan Wang**, He Jiang, Yulun Zhang, [Jiaoyang Li](https://jiaoyangli.me/)"
+  venue: "In submission to ICAPS"
+  year: 2027
+  description: "Proposing a multi-step imitation learning framework for lifelong MAPF with large, rotating agents, using a rule-based planner to turn the network's predictions into collision-free paths. The learned multi-step guidance helps agents avoid deadlocks in dense warehouses while scaling to hundreds of agents."
+  video: images/kiva_N100_base_s15.mp4
+  highlight: true
+
+- title: "Go, Wait, or Back Off? Sim-to-Real Transfer and Interpretability of Hierarchical Social Navigation"
+  authors: "**Xinyuan Wang**, [Tribhi Kathuria](https://sites.google.com/umich.edu/tribhi-kathuria/home)"
+  venue: "In submission to HRI Late-Breaking Reports"
+  year: 2027
+  description: "Transferring a hierarchical social navigation policy from simulation to a real robot by fine-tuning just its low-level yielding policy on only 3 demonstrations, and running a pilot study to examine how interpretable its decisions are."
+  video: images/sim2real_shy.mp4
+  highlight: true
 
 - title: "Hierarchical Policy Learning for Socially Aware Robot Navigation"
   authors: "**Xinyuan Wang**, [Tribhi Kathuria](https://sites.google.com/umich.edu/tribhi-kathuria/home)"
