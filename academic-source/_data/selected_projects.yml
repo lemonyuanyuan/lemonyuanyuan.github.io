@@ -37,7 +37,7 @@
   authors: "**Xinyuan Wang**, [Tribhi Kathuria](https://sites.google.com/umich.edu/tribhi-kathuria/home)"
   venue: "In submission to HRI Late-Breaking Reports"
   year: 2027
-  description: "Transferring a hierarchical social navigation policy from simulation to a real robot by fine-tuning just its low-level yielding policy on only 3 demonstrations, and running a pilot study to examine how interpretable its decisions are."
+  description: "Transferring a hierarchical social navigation policy from simulation to a real robot by fine-tuning just its low-level yielding policy on only 3 demonstrations, and running a pilot study to examine its interpretability."
   video: images/sim2real_shy.mp4
   highlight: true
 
